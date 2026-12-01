@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e07b00">
+<title>Fuelbook – daily calorie tracker</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>/* apply the saved Light/Dark choice before styles load, so there is no flash of the wrong theme */
+try{var t=localStorage.getItem('fuelbook-theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t}}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style2.css">
+</head>
+<body>
+<header>
+  <div class="top">
+  <h1 class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e0431f"/><stop offset=".55" stop-color="#f29a2e"/><stop offset="1" stop-color="#ffd24a"/></linearGradient></defs><path d="M16 2c1 5 8 8.5 8 16.5A8 8 0 0 1 8 18.5c0-3 1.5-5 3-6.5.3 2.2 1.2 3.5 2.5 4C13 11 14 6 16 2z" fill="url(#fl)"/><path d="M16 16c.6 2.5 3.5 3.8 3.5 6.8a3.5 3.5 0 0 1-7 0c0-1.8 1-2.8 1.8-3.6.2 1 .6 1.6 1.2 1.9.1-2 .2-3.5.5-5.1z" fill="#fff" fill-opacity=".85"/></svg><span>Fuelbook</span></h1>
+  <div class="hright"><span id="chip" class="chip" hidden title="Days in a row you've logged food"></span><button id="avbtn" class="avatar" data-act="menu" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">👤</button></div>
+  </div>
+  <div id="menu" class="menu" hidden></div>
+</header>
+<main>
+  <section id="tab-today"></section>
+  <section id="tab-plan" hidden></section>
+  <section id="tab-history" hidden></section>
+  <section id="tab-profile" hidden></section>
+</main>
+
+<nav class="tabbar" aria-label="Main">
+  <button data-act="tab" data-t="today" class="on"><span class="ti">🏠</span><span>Today</span></button>
+  <button data-act="tab" data-t="plan"><span class="ti">📅</span><span>Plan</span></button>
+  <button class="fab" data-act="fab" aria-label="Add food"><span>＋</span></button>
+  <button data-act="tab" data-t="history"><span class="ti">📊</span><span>Progress</span></button>
+  <button data-act="goto" data-s="profile" data-t="profile"><span class="ti">👤</span><span>Me</span></button>
+</nav>
+
+<div id="wiz" class="wiz" role="dialog" aria-modal="true" aria-label="Set up Fuelbook" hidden></div>
+<div id="confetti" aria-hidden="true"></div>
+
+<!-- Add food -->
+<dialog id="dlg">
+  <div class="dh"><b id="dlgtitle">Add food</b><button data-act="closedlg" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="seg">
+      <button data-act="mode" data-m="find" class="on">🔎 Find</button>
+      <button data-act="mode" data-m="type">⌨️ Type / speak</button>
+      <button data-act="mode" data-m="meals">🍱 Meals</button>
+      <button data-act="mode" data-m="quick">⚡ Quick kcal</button>
+    </div>
+
+    <div id="pane-find">
+      <input id="q" type="search" placeholder="Search: oats, roti, dal, paneer, idli, badam…" autocomplete="off">
+      <div class="chips" id="chips"></div>
+      <div id="dietnote"></div>
+      <div id="recents"></div>
+      <div class="results" id="results"></div>
+      <div id="sel" style="display:none"></div>
+      <div class="btns" style="margin-top:10px"><button class="linkbtn" data-act="recipe">🍲 Build a home recipe</button></div>
+      <details class="inl">
+        <summary>Can't find it? Add your own food</summary>
+        <div style="margin-top:8px">
+          <label>Food name<input id="cn" placeholder="e.g. Mom's besan laddu"></label>
+          <div class="g2">
+            <label>Calories per 100 g<input id="ck" type="number" inputmode="decimal" min="0"></label>
+            <label>Typical serving (g), optional<input id="cs" type="number" inputmode="decimal" min="0"></label>
+          </div>
+          <div class="g3">
+            <label>Protein /100 g<input id="cp" type="number" inputmode="decimal" min="0"></label>
+            <label>Carbs /100 g<input id="cc" type="number" inputmode="decimal" min="0"></label>
+            <label>Fat /100 g<input id="cf" type="number" inputmode="decimal" min="0"></label>
+          </div>
+          <button class="btn" data-act="savecustom">Save food</button>
+        </div>
+      </details>
+    </div>
+
+    <div id="pane-type" hidden>
+      <label>Type what you ate, separated by commas
+        <textarea id="tt" placeholder="e.g. 2 roti, 1 katori dal, 1 bowl rice, curd, 10 g almonds, 1 cup chai"></textarea>
+      </label>
+      <div class="btns"><button class="btn mic" data-act="tmic" id="micbtn">🎤 Speak</button><button class="pri" data-act="tparse">Read it</button></div>
+      <div class="foot" style="margin:6px 0">Numbers without a unit mean servings (2 roti = 2 rotis). You can use g, kg, ml, katori, bowl, cup, glass, plate, piece, tsp, tbsp. Voice uses your browser's speech service (needs internet).</div>
+      <div id="tprev"></div>
+    </div>
+
+    <div id="pane-meals" hidden></div>
+
+    <div id="pane-quick" hidden>
+      <div class="foot" style="margin:0 0 8px">Don't know the exact food? Log just the calories – partial logging still helps.</div>
+      <label>What was it? (optional)<input id="qn" placeholder="e.g. Office party snacks"></label>
+      <div class="g4">
+        <label>kcal<input id="qk" type="number" inputmode="numeric" min="0"></label>
+        <label>Protein g<input id="qp" type="number" inputmode="decimal" min="0"></label>
+        <label>Carbs g<input id="qc" type="number" inputmode="decimal" min="0"></label>
+        <label>Fat g<input id="qf" type="number" inputmode="decimal" min="0"></label>
+      </div>
+      <button class="pri" data-act="qadd">Add</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Recipe builder -->
+<dialog id="rdlg">
+  <div class="dh"><b>🍲 Home recipe builder</b><button data-act="rclose" aria-label="Close">×</button></div>
+  <div class="db">
+    <label>Recipe name<input id="rname" placeholder="e.g. Mom's rajma"></label>
+    <label>Add ingredients (raw weights)<input id="rq" type="search" placeholder="Search: rajma raw, onion, tomato, atta…" autocomplete="off"></label>
+    <div class="results" id="rres" style="max-height:24vh"></div>
+    <div id="ring" style="margin-top:8px"></div>
+    <div class="g2" style="margin-top:10px">
+      <label>Oil / ghee used<select id="rfat"><option value="">None</option><option>Cooking oil</option><option>Ghee</option><option>Butter</option></select></label>
+      <label>Amount: <b id="rtspv">0</b> tsp<input id="rtsp" type="range" min="0" max="12" step="0.5" value="0"></label>
+    </div>
+    <div class="g2">
+      <label>Cooked weight of whole dish (g)<input id="rcook" type="number" inputmode="decimal" min="0" placeholder="weigh after cooking"></label>
+      <label>Number of servings<input id="rserv" type="number" inputmode="numeric" min="1" value="4"></label>
+    </div>
+    <div class="foot" style="margin:0">Tip: weigh the pot empty, then with the cooked food. Dal and rice soak up water, so the cooked weight is often 2–3× the raw weight. If you leave it blank, raw weight is used.</div>
+    <div class="rout" id="rout"></div>
+    <div class="btns"><button class="pri" data-act="rsave">Save recipe</button><button class="btn" data-act="rclose">Cancel</button></div>
+  </div>
+</dialog>
+
+<!-- Shopping list -->
+<dialog id="sdlg">
+  <div class="dh"><b>🛒 Shopping list</b><button data-act="shopclose" aria-label="Close">×</button></div>
+  <div class="db">
+    <div id="shoplist"></div>
+    <div class="btns" style="margin-top:12px"><button class="pri" data-act="shopcopy">Copy list</button><button class="btn" data-act="shopshare" id="shopshare" hidden>Share…</button></div>
+  </div>
+</dialog>
+
+<!-- Sign in / create account -->
+<dialog id="adlg">
+  <div class="dh"><b>Your Fuelbook account</b><button data-act="aclose" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="seg">
+      <button data-act="amode" data-m="in" class="on">Sign in</button>
+      <button data-act="amode" data-m="up">Create account</button>
+    </div>
+    <form id="a-in" autocomplete="on" onsubmit="return false">
+      <label>Account<select id="ain-acc"></select></label>
+      <label>Password<input id="ain-pw" type="password" autocomplete="current-password"></label>
+      <label class="chk"><input id="ain-keep" type="checkbox" checked> Keep me signed in on this device</label>
+      <button class="pri" data-act="asignin" type="button">Sign in</button>
+    </form>
+    <form id="a-up" hidden autocomplete="on" onsubmit="return false">
+      <label>Your name<input id="aup-name" autocomplete="name" placeholder="e.g. Asha"></label>
+      <label>Email (optional, only shown to you)<input id="aup-email" type="email" autocomplete="email"></label>
+      <div class="g2">
+        <label>Password (4+ characters)<input id="aup-pw" type="password" autocomplete="new-password"></label>
+        <label>Confirm password<input id="aup-pw2" type="password" autocomplete="new-password"></label>
+      </div>
+      <label class="chk"><input id="aup-bring" type="checkbox" checked> Bring my current food log and profile into this account</label>
+      <label class="chk"><input id="aup-keep" type="checkbox" checked> Keep me signed in on this device</label>
+      <button class="pri" data-act="asignup" type="button">Create account</button>
+    </form>
+    <div class="foot" style="margin:10px 0 0">Accounts live <b>on this device only</b> – there is no cloud sync. They keep separate logs for different people sharing one phone or computer, and the password locks your account. If you forget it, it can't be recovered, so back up your data first (Profile menu → Backup &amp; data).</div>
+  </div>
+</dialog>
+
+<input type="file" id="imp" accept="application/json" hidden>
+<div class="toast" id="toast"></div>
+<script src="foods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
